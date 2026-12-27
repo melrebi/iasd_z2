@@ -72,7 +72,7 @@
             cursor: pointer;
             box-shadow: 0 2px 4px rgba(0,0,0,0.05);
         }
-        
+
         select optgroup {
             font-weight: bold;
             color: var(--color-denim-dark);
@@ -177,7 +177,7 @@
             font-weight: bold;
             line-height: 1;
         }
-        
+
         .day-circle .day-month {
             font-size: 0.8rem;
             letter-spacing: 1px;
@@ -335,7 +335,7 @@
             .detail-label { text-align: left; font-size: 0.85rem; margin-top: 5px; color: var(--text-label);}
             .detail-value { font-size: 1rem; margin-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;}
             .detail-value:last-child { border-bottom: none; }
-            
+
             /* Ajuste de los controles en móvil */
             .btn-nav { width: 40px; height: 40px; }
             .controls-wrapper { gap: 10px; }
@@ -349,14 +349,14 @@
     </header>
 
     <div class="container">
-        
+
         <!-- CONTROLES CON BOTONES DE NAVEGACIÓN -->
         <div class="controls-wrapper">
             <!-- Botón Anterior -->
-            <button id="btn-prev" class="btn-nav" onclick="cambiarSemana(-1)" disabled>
+            <button id="btn-prev" class="btn-nav" onclick="cambiarSemana(-1)" disabled aria-label="Semana anterior">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
             </button>
-            
+
             <div class="controls">
                 <select id="week-selector">
                     <option value="">Cargando semanas...</option>
@@ -364,15 +364,15 @@
             </div>
 
             <!-- Botón Siguiente -->
-            <button id="btn-next" class="btn-nav" onclick="cambiarSemana(1)" disabled>
+            <button id="btn-next" class="btn-nav" onclick="cambiarSemana(1)" disabled aria-label="Semana siguiente">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
         </div>
 
         <div id="main-content" style="display:none;">
-            
+
             <div class="capture-area" id="capture-area">
-                
+
                 <div class="anciano-banner">
                     <span>DIRECTOR DE TURNO:</span> 
                     <span id="director-sabado">Cargando...</span>
@@ -426,13 +426,13 @@
             </div> <!-- Fin capture-area -->
 
             <div class="share-container">
-                
+
                 <div class="dropdown">
                     <button class="btn-action btn-share-main" onclick="toggleDropdown()" id="btn-share-main">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
                         <span id="share-text-main">Compartir</span>
                     </button>
-                    
+
                     <div class="dropdown-content" id="shareDropdown">
                         <div class="dropdown-item" onclick="compartirComoImagen()">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
@@ -444,7 +444,8 @@
                         </div>
                     </div>
                 </div>
-                
+
+                <!-- ACTUALIZA ESTE ENLACE cuando subas el PDF corregido de Enero - Marzo 2027 -->
                 <a class="btn-action btn-pdf" href="https://drive.google.com/uc?export=download&id=1WwzU8hUNQHeNPgLz-NzEgAG_hDlSWe6l" target="_blank" rel="noopener noreferrer">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>
                     <span>Itinerario PDF</span>
@@ -462,13 +463,131 @@
     <script>
         // PEGA TU ENLACE NUEVO AQUÍ:
         const API_URL = 'https://script.google.com/macros/s/AKfycbxByeYWkh0FPot2ksZR249dF-W2vjDhcookfZy3KLJPfRpA4Q7c1-ZzFpwPpBY2DF7SHg/exec';    
-        
+
         let semanasData = [];
 
         const mesesMap = {
             "ENERO": 0, "FEBRERO": 1, "MARZO": 2, "ABRIL": 3, "MAYO": 4, "JUNIO": 5, 
-            "JULIO": 6, "AGOSTO": 7, "SEPTIEMBRE": 8, "OCTUBRE": 9, "NOVIEMBRE": 10, "DICIEMBRE": 11
+            "JULIO": 6, "AGOSTO": 7, "SEPTIEMBRE": 8, "SETIEMBRE": 8, "OCTUBRE": 9,
+            "NOVIEMBRE": 10, "DICIEMBRE": 11
         };
+
+        function normalizarMes(mes) {
+            if (!mes) return "";
+            return String(mes)
+                .trim()
+                .toUpperCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+        }
+
+        function obtenerAnioExplicito(evento) {
+            const raw = evento.anio ?? evento.year;
+            const num = parseInt(raw, 10);
+            return Number.isFinite(num) && num >= 2000 ? num : null;
+        }
+
+        /**
+         * Asigna el año exacto a cada evento (sabado y miercoles), detectando
+         * automáticamente el salto de diciembre a enero aunque el API no envíe
+         * el campo "anio". También soporta "anio" explícito si Apps Script lo agrega.
+         */
+        function asignarAnios(lista) {
+            const eventos = [];
+            let prevMesIdx = null;
+            let yearOffset = 0;
+
+            lista.forEach((semana, semanaIdx) => {
+                ['sabado', 'miercoles'].forEach(tipo => {
+                    const ev = semana[tipo];
+                    if (!ev) return;
+
+                    const mesNorm = normalizarMes(ev.mes);
+                    const mesIdx = mesesMap[mesNorm];
+                    const dia = parseInt(ev.diaNumero, 10);
+                    if (mesIdx === undefined || Number.isNaN(dia)) return;
+
+                    // Si el mes retrocede (ej. DICIEMBRE [11] -> ENERO [0]), cambió de año
+                    if (prevMesIdx !== null && mesIdx < prevMesIdx) {
+                        yearOffset++;
+                    }
+                    prevMesIdx = mesIdx;
+
+                    ev._mesNorm = mesNorm;
+                    ev._mesIdx = mesIdx;
+                    ev._dia = dia;
+
+                    eventos.push({
+                        semanaIdx,
+                        tipo,
+                        ev,
+                        mesIdx,
+                        dia,
+                        offset: yearOffset,
+                        explicitYear: obtenerAnioExplicito(ev)
+                    });
+                });
+            });
+
+            if (eventos.length === 0) return;
+
+            const ahora = new Date();
+            const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+            const msPorDia = 86400000;
+
+            // Evaluar qué año base encaja mejor con la fecha actual y el calendario real
+            const candidatos = [hoy.getFullYear() - 1, hoy.getFullYear(), hoy.getFullYear() + 1];
+            let mejorAnioBase = hoy.getFullYear();
+            let mejorScore = null;
+
+            const primerEv = eventos[0];
+            const ultimoEv = eventos[eventos.length - 1];
+
+            candidatos.forEach(anioBase => {
+                const startYear = primerEv.explicitYear ?? (anioBase + primerEv.offset);
+                const endYear = ultimoEv.explicitYear ?? (anioBase + ultimoEv.offset);
+
+                const fechaInicio = new Date(startYear, primerEv.mesIdx, primerEv.dia);
+                const fechaFin = new Date(endYear, ultimoEv.mesIdx, ultimoEv.dia);
+
+                let fueraDeRango = 0;
+                let distanciaDias = 0;
+
+                if (hoy < fechaInicio) {
+                    fueraDeRango = 1;
+                    distanciaDias = Math.round((fechaInicio - hoy) / msPorDia);
+                } else if (hoy > fechaFin) {
+                    fueraDeRango = 1;
+                    distanciaDias = Math.round((hoy - fechaFin) / msPorDia);
+                }
+
+                // Desempate: coincidencia con el día real de la semana (Sábado=6, Miércoles=3)
+                let desajustesDia = 0;
+                eventos.forEach(item => {
+                    const y = item.explicitYear ?? (anioBase + item.offset);
+                    const dt = new Date(y, item.mesIdx, item.dia);
+                    const esperado = item.tipo === 'sabado' ? 6 : 3;
+                    if (dt.getMonth() !== item.mesIdx || dt.getDate() !== item.dia || dt.getDay() !== esperado) {
+                        desajustesDia++;
+                    }
+                });
+
+                const score = [fueraDeRango, distanciaDias, desajustesDia];
+                if (
+                    !mejorScore ||
+                    score[0] < mejorScore[0] ||
+                    (score[0] === mejorScore[0] && score[1] < mejorScore[1]) ||
+                    (score[0] === mejorScore[0] && score[1] === mejorScore[1] && score[2] < mejorScore[2])
+                ) {
+                    mejorScore = score;
+                    mejorAnioBase = anioBase;
+                }
+            });
+
+            eventos.forEach(item => {
+                item.ev._anio = item.explicitYear ?? (mejorAnioBase + item.offset);
+            });
+        }
 
         function toggleDropdown() {
             document.getElementById("shareDropdown").classList.toggle("show");
@@ -492,16 +611,17 @@
                 if (!respuesta.ok) {
                     throw new Error(`Google bloqueó el acceso (Error HTTP ${respuesta.status})`);
                 }
-                
+
                 const texto = await respuesta.text();
-                
+
                 try {
                     semanasData = JSON.parse(texto);
                 } catch (e) {
                     throw new Error("Error al leer datos. Revisa la actualización en Apps Script.");
                 }
-                
-                if (semanasData.length > 0) {
+
+                if (Array.isArray(semanasData) && semanasData.length > 0) {
+                    asignarAnios(semanasData);
                     llenarSelector();
                     document.getElementById('main-content').style.display = 'block';
                     seleccionarSemanaActual();
@@ -519,56 +639,63 @@
             selector.innerHTML = '<option value="">Seleccione una semana...</option>';
 
             let currentOptGroup = null;
-            let currentMonth = "";
+            let currentGroupKey = "";
 
             semanasData.forEach((semana, index) => {
                 const eventoRef = semana.sabado || semana.miercoles;
-                if(!eventoRef) return;
+                if (!eventoRef) return;
 
-                if (eventoRef.mes !== currentMonth) {
-                    currentMonth = eventoRef.mes;
+                const mesMostrar = eventoRef._mesNorm || normalizarMes(eventoRef.mes);
+                const groupKey = eventoRef._anio ? `${mesMostrar} ${eventoRef._anio}` : mesMostrar;
+
+                if (groupKey !== currentGroupKey) {
+                    currentGroupKey = groupKey;
                     currentOptGroup = document.createElement('optgroup');
-                    currentOptGroup.label = currentMonth;
+                    currentOptGroup.label = groupKey;
                     selector.appendChild(currentOptGroup);
                 }
 
                 const option = document.createElement('option');
                 option.value = index;
-                
+
                 let texto = "";
-                if(semana.sabado && semana.miercoles) {
-                    texto = `${semana.sabado.diaNumero} ${semana.sabado.mes.substring(0,3)} - ${semana.miercoles.diaNumero} ${semana.miercoles.mes.substring(0,3)}`;
+                if (semana.sabado && semana.miercoles) {
+                    const mesSab = (semana.sabado._mesNorm || normalizarMes(semana.sabado.mes)).substring(0, 3);
+                    const mesMie = (semana.miercoles._mesNorm || normalizarMes(semana.miercoles.mes)).substring(0, 3);
+                    texto = `${semana.sabado.diaNumero} ${mesSab} - ${semana.miercoles.diaNumero} ${mesMie}`;
                 } else if (semana.sabado) {
-                    texto = `Sábado ${semana.sabado.diaNumero} ${semana.sabado.mes.substring(0,3)}`;
+                    const mesSab = (semana.sabado._mesNorm || normalizarMes(semana.sabado.mes)).substring(0, 3);
+                    texto = `Sábado ${semana.sabado.diaNumero} ${mesSab}`;
                 } else if (semana.miercoles) {
-                    texto = `Miércoles ${semana.miercoles.diaNumero} ${semana.miercoles.mes.substring(0,3)}`;
+                    const mesMie = (semana.miercoles._mesNorm || normalizarMes(semana.miercoles.mes)).substring(0, 3);
+                    texto = `Miércoles ${semana.miercoles.diaNumero} ${mesMie}`;
                 }
 
                 option.textContent = texto;
                 currentOptGroup.appendChild(option);
             });
 
-            selector.addEventListener('change', function(e){
-                if(e.target.value !== "") {
+            selector.onchange = function(e) {
+                if (e.target.value !== "") {
                     mostrarSemana(e.target.value);
                 }
-            });
+            };
         }
 
         function mostrarSemana(index) {
-            index = parseInt(index);
-            if(isNaN(index)) return;
-            
+            index = parseInt(index, 10);
+            if (isNaN(index)) return;
+
             const semana = semanasData[index];
-            if(!semana) return;
+            if (!semana) return;
 
             document.getElementById('director-sabado').textContent = semana.sabado ? (semana.sabado.director || '--') : '--';
 
             const divSabado = document.getElementById('row-sabado');
-            if(semana.sabado) {
+            if (semana.sabado) {
                 divSabado.style.display = 'flex';
                 document.getElementById('num-sabado').textContent = semana.sabado.diaNumero;
-                document.getElementById('mes-sabado').textContent = semana.sabado.mes.substring(0,3);
+                document.getElementById('mes-sabado').textContent = (semana.sabado._mesNorm || normalizarMes(semana.sabado.mes)).substring(0, 3);
                 document.getElementById('pred-sabado').textContent = semana.sabado.predicador || '--';
                 document.getElementById('prog-es').textContent = semana.sabado.programa_es || '--';
                 document.getElementById('maestro-es').textContent = semana.sabado.maestro_es || '--';
@@ -580,10 +707,10 @@
             }
 
             const divMiercoles = document.getElementById('row-miercoles');
-            if(semana.miercoles) {
+            if (semana.miercoles) {
                 divMiercoles.style.display = 'flex';
                 document.getElementById('num-miercoles').textContent = semana.miercoles.diaNumero;
-                document.getElementById('mes-miercoles').textContent = semana.miercoles.mes.substring(0,3);
+                document.getElementById('mes-miercoles').textContent = (semana.miercoles._mesNorm || normalizarMes(semana.miercoles.mes)).substring(0, 3);
                 document.getElementById('pred-miercoles').textContent = semana.miercoles.predicador || '--';
             } else {
                 divMiercoles.style.display = 'none';
@@ -595,25 +722,25 @@
         }
 
         function seleccionarSemanaActual() {
-            const hoy = new Date();
-            const currentYear = 2026; 
-            let indexSeleccionado = 0;
-            
-            for(let i = 0; i < semanasData.length; i++) {
-                let eventoCierre = semanasData[i].miercoles || semanasData[i].sabado;
-                
-                if(eventoCierre) {
-                    let mesIdx = mesesMap[eventoCierre.mes];
-                    let dia = parseInt(eventoCierre.diaNumero);
-                    let fechaCierre = new Date(currentYear, mesIdx, dia, 23, 59, 59);
-                    
-                    if(hoy <= fechaCierre) {
+            const ahora = new Date();
+            const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+
+            // Si todas las semanas ya pasaron, permanecer en la última (no volver al índice 0)
+            let indexSeleccionado = semanasData.length - 1;
+
+            for (let i = 0; i < semanasData.length; i++) {
+                const eventoCierre = semanasData[i].miercoles || semanasData[i].sabado;
+
+                if (eventoCierre && eventoCierre._anio !== undefined && eventoCierre._mesIdx !== undefined && !Number.isNaN(eventoCierre._dia)) {
+                    const fechaCierre = new Date(eventoCierre._anio, eventoCierre._mesIdx, eventoCierre._dia, 23, 59, 59, 999);
+
+                    if (hoy <= fechaCierre) {
                         indexSeleccionado = i;
                         break; 
                     }
                 }
             }
-            
+
             document.getElementById('week-selector').value = indexSeleccionado;
             mostrarSemana(indexSeleccionado);
         }
@@ -621,46 +748,52 @@
         // --- LÓGICA DE NAVEGACIÓN (BOTONES Y SWIPE) ---
         function cambiarSemana(direccion) {
             const selector = document.getElementById('week-selector');
-            if(selector.options.length <= 1) return; 
+            if (selector.options.length <= 1) return; 
 
-            let currentIndex = parseInt(selector.value);
-            if(isNaN(currentIndex)) currentIndex = 0;
+            let currentIndex = parseInt(selector.value, 10);
+            if (isNaN(currentIndex)) currentIndex = 0;
 
             let nuevoIndex = currentIndex + direccion;
-            if(nuevoIndex < 0) nuevoIndex = 0;
-            if(nuevoIndex >= semanasData.length) nuevoIndex = semanasData.length - 1;
+            if (nuevoIndex < 0) nuevoIndex = 0;
+            if (nuevoIndex >= semanasData.length) nuevoIndex = semanasData.length - 1;
 
-            if(nuevoIndex !== currentIndex) {
+            if (nuevoIndex !== currentIndex) {
                 selector.value = nuevoIndex;
                 mostrarSemana(nuevoIndex);
             }
         }
 
-        // Variables para detectar deslizamiento (Swipe)
         let touchstartX = 0;
+        let touchstartY = 0;
         let touchendX = 0;
-        
+        let touchendY = 0;
+
         function manejarSwipe() {
-            const umbral = 50; // Distancia mínima en píxeles para ser considerado un swipe
-            if (touchendX < touchstartX - umbral) {
-                // Deslizó hacia la izquierda -> Semana Siguiente
-                cambiarSemana(1);
-            }
-            if (touchendX > touchstartX + umbral) {
-                // Deslizó hacia la derecha -> Semana Anterior
-                cambiarSemana(-1);
+            const umbral = 50;
+            const diffX = touchendX - touchstartX;
+            const diffY = touchendY - touchstartY;
+
+            // Solo cambiar de semana si el gesto fue claramente horizontal
+            if (Math.abs(diffX) <= Math.abs(diffY) || Math.abs(diffX) < umbral) return;
+
+            if (diffX < 0) {
+                cambiarSemana(1);  // Izquierda -> Siguiente
+            } else {
+                cambiarSemana(-1); // Derecha -> Anterior
             }
         }
 
-        // Aplicamos el escuchador de deslizamientos al área de contenido
         document.addEventListener('touchstart', e => {
             touchstartX = e.changedTouches[0].screenX;
-        }, {passive: true});
+            touchstartY = e.changedTouches[0].screenY;
+        }, { passive: true });
 
         document.addEventListener('touchend', e => {
+            if (e.target.closest('select')) return;
             touchendX = e.changedTouches[0].screenX;
+            touchendY = e.changedTouches[0].screenY;
             manejarSwipe();
-        }, {passive: true});
+        }, { passive: true });
         // --- FIN LÓGICA DE NAVEGACIÓN ---
 
         async function compartirComoImagen() {
@@ -668,9 +801,10 @@
             const areaCaptura = document.getElementById('capture-area');
             const boton = document.getElementById('btn-share-main');
             const textoBoton = document.getElementById('share-text-main');
-            
+
             const selector = document.getElementById('week-selector');
-            const rangoSemanas = selector.options[selector.selectedIndex].text || 'itinerario';
+            const opcionActiva = selector.options[selector.selectedIndex];
+            const rangoSemanas = opcionActiva ? opcionActiva.text : 'itinerario';
 
             boton.disabled = true;
             textoBoton.textContent = 'Generando...';
@@ -696,7 +830,7 @@
                 } else {
                     const imageUrl = canvas.toDataURL("image/png");
                     const nuevaVentana = window.open();
-                    if(!nuevaVentana) {
+                    if (!nuevaVentana) {
                         alert("Por favor, permite las ventanas emergentes.");
                         return;
                     }
@@ -722,32 +856,36 @@
         async function compartirComoTexto() {
             toggleDropdown();
             const index = document.getElementById('week-selector').value;
-            if(index === "") {
+            if (index === "") {
                 alert("Por favor selecciona una semana primero.");
                 return;
             }
-            
+
             const semana = semanasData[index];
-            
+
             let texto = `⛪ *IGLESIA ADVENTISTA DEL SÉPTIMO DÍA - ZONA 2*\n`;
             texto += `*ITINERARIO DE ACTIVIDADES*\n`;
             texto += `----------------------------------\n\n`;
 
-            if(semana.sabado) {
-                texto += `📖 *SÁBADO ${semana.sabado.diaNumero} DE ${semana.sabado.mes}*\n`;
-                if(semana.sabado.director) texto += `🔹 Director de Turno: ${semana.sabado.director}\n`;
-                if(semana.sabado.predicador) texto += `🔹 Culto Divino: ${semana.sabado.predicador}\n`;
-                if(semana.sabado.programa_es) texto += `🔹 Prog. Esc. Sabática: ${semana.sabado.programa_es}\n`;
-                if(semana.sabado.maestro_es) texto += `🔹 Maestro Esc. Sab.: ${semana.sabado.maestro_es}\n`;
-                if(semana.sabado.maestra_ninos) texto += `🔹 Maestra de Niños: ${semana.sabado.maestra_ninos}\n`;
-                if(semana.sabado.preludio) texto += `🔹 Preludio: ${semana.sabado.preludio}\n`;
-                if(semana.sabado.sociedad_jovenes) texto += `🔹 Soc. Jóvenes: ${semana.sabado.sociedad_jovenes}\n`;
+            if (semana.sabado) {
+                const mesSab = semana.sabado._mesNorm || normalizarMes(semana.sabado.mes);
+                const anioSab = semana.sabado._anio ? ` DE ${semana.sabado._anio}` : '';
+                texto += `📖 *SÁBADO ${semana.sabado.diaNumero} DE ${mesSab}${anioSab}*\n`;
+                if (semana.sabado.director) texto += `🔹 Director de Turno: ${semana.sabado.director}\n`;
+                if (semana.sabado.predicador) texto += `🔹 Culto Divino: ${semana.sabado.predicador}\n`;
+                if (semana.sabado.programa_es) texto += `🔹 Prog. Esc. Sabática: ${semana.sabado.programa_es}\n`;
+                if (semana.sabado.maestro_es) texto += `🔹 Maestro Esc. Sab.: ${semana.sabado.maestro_es}\n`;
+                if (semana.sabado.maestra_ninos) texto += `🔹 Maestra de Niños: ${semana.sabado.maestra_ninos}\n`;
+                if (semana.sabado.preludio) texto += `🔹 Preludio: ${semana.sabado.preludio}\n`;
+                if (semana.sabado.sociedad_jovenes) texto += `🔹 Soc. Jóvenes: ${semana.sabado.sociedad_jovenes}\n`;
                 texto += `\n`;
             }
 
-            if(semana.miercoles) {
-                texto += `📖 *MIÉRCOLES ${semana.miercoles.diaNumero} DE ${semana.miercoles.mes}*\n`;
-                if(semana.miercoles.predicador) texto += `🔹 Predicador: ${semana.miercoles.predicador}\n`;
+            if (semana.miercoles) {
+                const mesMie = semana.miercoles._mesNorm || normalizarMes(semana.miercoles.mes);
+                const anioMie = semana.miercoles._anio ? ` DE ${semana.miercoles._anio}` : '';
+                texto += `📖 *MIÉRCOLES ${semana.miercoles.diaNumero} DE ${mesMie}${anioMie}*\n`;
+                if (semana.miercoles.predicador) texto += `🔹 Predicador: ${semana.miercoles.predicador}\n`;
                 texto += `\n`;
             }
 
@@ -760,7 +898,7 @@
                     return;
                 } catch(e) {}
             } 
-            
+
             try {
                 await navigator.clipboard.writeText(texto);
                 alert("✅ ¡Texto copiado al portapapeles!\n\nYa puedes ir a WhatsApp, hacer clic derecho (o mantener presionado) y seleccionar 'Pegar'.");
