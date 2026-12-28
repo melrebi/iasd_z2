@@ -487,105 +487,71 @@
             return Number.isFinite(num) && num >= 2000 ? num : null;
         }
 
+        const NOMBRES_MES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+            "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+
         /**
-         * Asigna el año exacto a cada evento (sabado y miercoles), detectando
-         * automáticamente el salto de diciembre a enero aunque el API no envíe
-         * el campo "anio". También soporta "anio" explícito si Apps Script lo agrega.
+         * Calcula la fecha real de cada actividad usando el número de día y el
+         * día de la semana (sábado o miércoles). Así, un mes mal escrito en la
+         * hoja (ej. "DICIEMBRE" en una fecha de enero) se corrige solo.
          */
         function asignarAnios(lista) {
-            const eventos = [];
-            let prevMesIdx = null;
-            let yearOffset = 0;
+            const ahora = new Date();
+            const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+            let anterior = null;
 
-            lista.forEach((semana, semanaIdx) => {
+            const sumarDias = (f, n) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + n);
+
+            lista.forEach(semana => {
                 ['sabado', 'miercoles'].forEach(tipo => {
                     const ev = semana[tipo];
                     if (!ev) return;
 
-                    const mesNorm = normalizarMes(ev.mes);
-                    const mesIdx = mesesMap[mesNorm];
                     const dia = parseInt(ev.diaNumero, 10);
-                    if (mesIdx === undefined || Number.isNaN(dia)) return;
+                    if (Number.isNaN(dia)) return;
 
-                    // Si el mes retrocede (ej. DICIEMBRE [11] -> ENERO [0]), cambió de año
-                    if (prevMesIdx !== null && mesIdx < prevMesIdx) {
-                        yearOffset++;
+                    const mesHoja = mesesMap[normalizarMes(ev.mes)];
+                    const diaSemana = tipo === 'sabado' ? 6 : 3;
+                    const coincide = f => f.getDate() === dia && f.getDay() === diaSemana;
+                    let fecha = null;
+
+                    if (anterior) {
+                        // La siguiente fecha posterior a la anterior que coincida
+                        for (let n = 1; n <= 45 && !fecha; n++) {
+                            const f = sumarDias(anterior, n);
+                            if (coincide(f)) fecha = f;
+                        }
+                    } else {
+                        // Primera actividad: la coincidencia más cercana a hoy,
+                        // dando preferencia al mes escrito en la hoja
+                        let mejor = Infinity;
+                        for (let n = -200; n <= 200; n++) {
+                            const f = sumarDias(hoy, n);
+                            if (!coincide(f)) continue;
+                            const puntaje = Math.abs(n) + (f.getMonth() === mesHoja ? 0 : 1000);
+                            if (puntaje < mejor) { mejor = puntaje; fecha = f; }
+                        }
                     }
-                    prevMesIdx = mesIdx;
 
-                    ev._mesNorm = mesNorm;
-                    ev._mesIdx = mesIdx;
+                    // Respaldo: fecha fuera del patrón (día mal escrito o actividad especial)
+                    if (!fecha) {
+                        if (mesHoja === undefined) return;
+                        let anio = (anterior || hoy).getFullYear();
+                        if (anterior && mesHoja < anterior.getMonth()) anio++;
+                        fecha = new Date(anio, mesHoja, dia);
+                        console.warn(`Revisar en la hoja: ${tipo} ${dia} ${ev.mes} no coincide con el calendario.`);
+                    } else {
+                        anterior = fecha;
+                        if (fecha.getMonth() !== mesHoja) {
+                            console.warn(`Mes corregido: ${tipo} ${dia} decía "${ev.mes}" y es ${NOMBRES_MES[fecha.getMonth()]}.`);
+                        }
+                    }
+
+                    ev._anio = fecha.getFullYear();
+                    ev._mesIdx = fecha.getMonth();
+                    ev._mesNorm = NOMBRES_MES[fecha.getMonth()];
                     ev._dia = dia;
-
-                    eventos.push({
-                        semanaIdx,
-                        tipo,
-                        ev,
-                        mesIdx,
-                        dia,
-                        offset: yearOffset,
-                        explicitYear: obtenerAnioExplicito(ev)
-                    });
                 });
-            });
-
-            if (eventos.length === 0) return;
-
-            const ahora = new Date();
-            const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
-            const msPorDia = 86400000;
-
-            // Evaluar qué año base encaja mejor con la fecha actual y el calendario real
-            const candidatos = [hoy.getFullYear() - 1, hoy.getFullYear(), hoy.getFullYear() + 1];
-            let mejorAnioBase = hoy.getFullYear();
-            let mejorScore = null;
-
-            const primerEv = eventos[0];
-            const ultimoEv = eventos[eventos.length - 1];
-
-            candidatos.forEach(anioBase => {
-                const startYear = primerEv.explicitYear ?? (anioBase + primerEv.offset);
-                const endYear = ultimoEv.explicitYear ?? (anioBase + ultimoEv.offset);
-
-                const fechaInicio = new Date(startYear, primerEv.mesIdx, primerEv.dia);
-                const fechaFin = new Date(endYear, ultimoEv.mesIdx, ultimoEv.dia);
-
-                let fueraDeRango = 0;
-                let distanciaDias = 0;
-
-                if (hoy < fechaInicio) {
-                    fueraDeRango = 1;
-                    distanciaDias = Math.round((fechaInicio - hoy) / msPorDia);
-                } else if (hoy > fechaFin) {
-                    fueraDeRango = 1;
-                    distanciaDias = Math.round((hoy - fechaFin) / msPorDia);
-                }
-
-                // Desempate: coincidencia con el día real de la semana (Sábado=6, Miércoles=3)
-                let desajustesDia = 0;
-                eventos.forEach(item => {
-                    const y = item.explicitYear ?? (anioBase + item.offset);
-                    const dt = new Date(y, item.mesIdx, item.dia);
-                    const esperado = item.tipo === 'sabado' ? 6 : 3;
-                    if (dt.getMonth() !== item.mesIdx || dt.getDate() !== item.dia || dt.getDay() !== esperado) {
-                        desajustesDia++;
-                    }
-                });
-
-                const score = [fueraDeRango, distanciaDias, desajustesDia];
-                if (
-                    !mejorScore ||
-                    score[0] < mejorScore[0] ||
-                    (score[0] === mejorScore[0] && score[1] < mejorScore[1]) ||
-                    (score[0] === mejorScore[0] && score[1] === mejorScore[1] && score[2] < mejorScore[2])
-                ) {
-                    mejorScore = score;
-                    mejorAnioBase = anioBase;
-                }
-            });
-
-            eventos.forEach(item => {
-                item.ev._anio = item.explicitYear ?? (mejorAnioBase + item.offset);
             });
         }
 
